@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Validador de Cédula Dominicana</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h2 {
+            color: #333;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            margin-bottom: 1.5rem;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #666;
+            font-weight: bold;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            box-sizing: border-box; /* Para que el padding no rompa el ancho */
+        }
+
+        input[type="text"]:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #resultado {
+            margin-top: 1.5rem;
+            padding: 1rem;
+            border-radius: 5px;
+            font-weight: bold;
+            display: none; /* Oculto por defecto */
+        }
+
+        .correcto {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .incorrecto {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .info {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Validador de Cédula</h2>
+        
+        <div class="input-group">
+            <label for="cedula">Ingrese la Cédula:</label>
+            <input type="text" id="cedula" placeholder="Ej: 223-0072608-4" maxlength="13">
+        </div>
+
+        <button onclick="validarCedula()">Validar Cédula</button>
+
+        <div id="resultado"></div>
+        
+        <p class="info">El algoritmo valida la estructura matemática (Módulo 10).</p>
+    </div>
+
+    <script>
+        // Función para agregar guiones automáticamente mientras se escribe (opcional, mejora UX)
+        document.getElementById('cedula').addEventListener('input', function (e) {
+            let x = e.target.value.replace(/\D/g, '').match(/(\d{0,3})(\d{0,7})(\d{0,1})/);
+            e.target.value = !x[2] ? x[1] : x[1] + '-' + x[2] + (x[3] ? '-' + x[3] : '');
+        });
+
+        function validarCedula() {
+            // 1. Obtener el valor y limpiar guiones
+            let cedulaInput = document.getElementById('cedula').value;
+            let cedulaLimpia = cedulaInput.replace(/-/g, '').replace(/\s/g, '');
+            let resultadoDiv = document.getElementById('resultado');
+
+            // 2. Validaciones básicas de estructura
+            if (cedulaLimpia.length !== 11) {
+                mostrarResultado("Formato incorrecto. Debe tener 11 dígitos.", false);
+                return;
+            }
+
+            if (isNaN(cedulaLimpia)) {
+                mostrarResultado("La cédula solo debe contener números.", false);
+                return;
+            }
+
+            // 3. Algoritmo del Módulo 10
+            // Tomamos los primeros 10 dígitos para calcular el verificador
+            let cuerpoCedula = cedulaLimpia.substring(0, 10);
+            let digitoVerificadorIngresado = parseInt(cedulaLimpia.substring(10, 11));
+            
+            let suma = 0;
+            let multiplicador = 1;
+
+            for (let i = 0; i < cuerpoCedula.length; i++) {
+                let digito = parseInt(cuerpoCedula[i]);
+                let producto = digito * multiplicador;
+
+                // Si el producto es mayor a 9, sumamos sus dígitos (ej: 12 -> 1+2=3)
+                if (producto > 9) {
+                    producto = Math.floor(producto / 10) + (producto % 10);
+                }
+
+                suma += producto;
+
+                // Alternar multiplicador entre 1 y 2
+                multiplicador = (multiplicador === 1) ? 2 : 1;
+            }
+
+            // Calcular el dígito verificador esperado
+            let modulo = suma % 10;
+            let digitoVerificadorCalculado = (modulo === 0) ? 0 : (10 - modulo);
+
+            // 4. Comparación final
+            if (digitoVerificadorCalculado === digitoVerificadorIngresado) {
+                mostrarResultado("CÉDULA ES CORRECTA", true);
+            } else {
+                mostrarResultado("CÉDULA ES INCORRECTA", false);
+            }
+        }
+
+        function mostrarResultado(mensaje, esValido) {
+            let resultadoDiv = document.getElementById('resultado');
+            resultadoDiv.style.display = 'block';
+            resultadoDiv.textContent = mensaje;
+            
+            // Quitar clases anteriores
+            resultadoDiv.classList.remove('correcto', 'incorrecto');
+            
+            // Agregar clase según resultado
+            if (esValido) {
+                resultadoDiv.classList.add('correcto');
+            } else {
+                resultadoDiv.classList.add('incorrecto');
+            }
+        }
+    </script>
+
+</body>
+</html>
